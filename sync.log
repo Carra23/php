@@ -707,3 +707,9 @@ Already up to date.
  create mode 100644 UT5/biblioteca27/views/UsuariosView.php
 To https://github.com/Carra23/php.git
    0c9121e..4c059d8  main -> main
+[main f7a1e4b] Sync automatico 27/11/2026 14:25:24,83
+ 2 files changed, 10 insertions(+), 30 deletions(-)
+ delete mode 100644 UT5/biblioteca27/views/UsuarioView.php
+To https://github.com/Carra23/php.git
+   4c059d8..f7a1e4b  main -> main
+Already up to date.
