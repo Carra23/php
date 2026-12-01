@@ -8,6 +8,7 @@
 <body>
     <h1>Home</h1>
     <a href="index.php?controller=usuario&action=listarUsuarios" class="boton">IR A USUARIOS</a>
-    <a href="index.php?controller=usuario&action=listarUsuarioID" class="boton">IR A USUARIO</a>
+    <a href="index.php?controller=usuario&action=getUsuarioID&idUser=1" class="boton">IR A USUARIO</a>
+    <a href="./views/PrestamoView.php" class="boton">INSERTAR PRESTAMO</a>
 </body>
 </html>

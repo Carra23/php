@@ -20,7 +20,7 @@
             $sql = 'SELECT * FROM usuarios WHERE id_usuario = :id';
             $stmt = $this->conexion->prepare($sql);
             $stmt->execute([":id" => $id]);
-            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
             return $result;
         }
     }

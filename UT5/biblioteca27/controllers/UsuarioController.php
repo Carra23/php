@@ -7,14 +7,14 @@
             $this->usuarioModel = new UsuarioModel();
         }
 
-        public function listarUsuarios(){
+        public function listarUsuarios(?int $id = null){
             $usuarios = $this->usuarioModel->getUsuarios();
             require 'views/UsuarioView.php';
         }
 
-        /*public function listarUsuarioID(){
-            $usuarios = $this->usuarioModel->getUsuarioID($id);
-            require 'views/UsuarioView.php';
-        }*/
+        public function getUsuarioID($id){
+            $usuario = $this->usuarioModel->getUsuarioID($id);
+            require 'views/UsuarioIDView.php';
+        }
     }
 ?>
