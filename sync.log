@@ -721,3 +721,13 @@ Already up to date.
 Already up to date.
 Already up to date.
 Already up to date.
+[main d7e870d] Sync automatico 01/12/2026 14:25:29,41
+ 12 files changed, 132 insertions(+), 24 deletions(-)
+ create mode 100644 UT5/biblioteca27/controllers/PrestamoController.php
+ create mode 100644 UT5/biblioteca27/models/HomeModel.php
+ create mode 100644 UT5/biblioteca27/models/PrestamoModel.php
+ create mode 100644 UT5/biblioteca27/views/PrestamoView.php
+ create mode 100644 UT5/biblioteca27/views/UsuarioIDView.php
+ rename UT5/biblioteca27/views/{UsuariosView.php => UsuarioView.php} (100%)
+To https://github.com/Carra23/php.git
+   94be62c..d7e870d  main -> main
