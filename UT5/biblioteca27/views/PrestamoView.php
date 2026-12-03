@@ -7,9 +7,7 @@
 </head>
 <body>
     <h1>Datos</h1>
-    <form action = "../index.php" method="get">
-        <input type="hidden" name="controller" value="prestamo">
-        <input type="hidden" name="action" value="insertarPrestamo">
+    <form action = "../index.php?controller=prestamo&action=insertarPrestamo" method="post">
         <label for="idUser">ID User</label>
         <input type="number" name="idUser" id="idUser">
         <br>
