@@ -1,0 +1,183 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Zona «Apuntes»: explicaciones que no son un hueco concreto pero hacen falta para resolverlos.
+ * Lo que dice aquí es el apartado 7 del enunciado (docs/requisitos.md).
+ * Cada región lleva 'contenido': lista de bloques ['p' => texto], ['lista' => [textos]], ['codigo' => texto] o ['titulo' => texto].
+ * No hay código de la solución: solo ejemplos con otras consultas.
+ */
+return [
+    'zona' => [
+        'id'          => 'apuntes',
+        'nombre'      => 'Apuntes',
+        'descripcion' => 'Una isla para leer, no para programar: cómo se construyen los filtros con sentencias preparadas, qué son XSS, CSRF y HTTPS, cómo se cargan las clases solas (autoload), cómo funciona AUTO_INCREMENT y qué hace readonly en PHP.',
+    ],
+    'regiones' => [
+        [
+            'id'      => 'apuntes-filtros',
+            'nombre'  => 'Filtros SQL',
+            'capa'    => 'apuntes',
+            'estado'  => 'apunte',
+            'archivo' => 'docs/requisitos.md · apartado 7.1',
+            'caja'    => [16, 17, 20, 19],
+            'resumen' => 'Cómo hacer un listado con filtros opcionales sin concatenar datos del usuario dentro del SQL. Te hace falta para los huecos **19** y **20** (`listarElementos()` y `contarElementos()`).',
+            'huecos'  => [],
+            'contenido' => [
+                ['p' => 'Un filtro opcional solo debe aparecer en la consulta cuando la persona lo ha rellenado. La técnica: ir acumulando **trozos de SQL fijos** (cada uno con su parámetro con nombre) y, aparte, los **valores**. Los datos del usuario nunca se concatenan dentro del SQL.'],
+                ['p' => 'Ejemplo resuelto con otra consulta (usuarios filtrados por rol, estado y texto):'],
+                ['codigo' => "public function ejemploListarUsuarios(array \$filtros): array\n{\n    \$condiciones = [];   // trozos de SQL\n    \$parametros  = [];   // valores, separados del SQL\n\n    if (!empty(\$filtros['rol'])) {\n        \$condiciones[] = 'rol = :rol';\n        \$parametros['rol'] = \$filtros['rol'];\n    }\n    if (isset(\$filtros['activo']) && \$filtros['activo'] !== '') {\n        \$condiciones[] = 'activo = :activo';\n        \$parametros['activo'] = (int) \$filtros['activo'];\n    }\n    if (!empty(\$filtros['texto'])) {\n        \$condiciones[] = '(nombre_usuario LIKE :texto_nombre OR email LIKE :texto_email)';\n        \$parametros['texto_nombre'] = '%' . \$filtros['texto'] . '%';\n        \$parametros['texto_email']  = '%' . \$filtros['texto'] . '%';\n    }\n\n    \$sql = 'SELECT id_usuario, nombre_usuario, email, rol, activo FROM usuarios';\n    if (\$condiciones !== []) {\n        \$sql .= ' WHERE ' . implode(' AND ', \$condiciones);\n    }\n    \$sql .= ' ORDER BY nombre_usuario';\n\n    \$consulta = \$this->conexion()->prepare(\$sql);\n    \$consulta->execute(\$parametros);\n    return \$consulta->fetchAll();\n}"],
+                ['titulo' => 'Puntos a tener en cuenta'],
+                ['lista' => [
+                    '**Sin filtros no hay `WHERE`**: por eso se comprueba si `$condiciones` está vacío.',
+                    '**Búsqueda parcial**: el `%` se pone en el valor, no en el SQL.',
+                    '**Un parámetro con nombre no se puede repetir** en la misma consulta cuando las sentencias preparadas no se emulan (`PDO::ATTR_EMULATE_PREPARES => false`, que es lo que usa `Database`). Por eso hay dos nombres distintos (`:texto_nombre` y `:texto_email`) aunque lleven el mismo valor.',
+                    '**Los dos métodos del listado** (el que devuelve los elementos y el que los cuenta) deben aplicar los mismos filtros. Conviene construir el `WHERE` en un único método privado que usen los dos.',
+                    'La **paginación** (`LIMIT` y `OFFSET`) se añade al final y solo en la consulta que devuelve las filas, no en la que cuenta. Sus valores se ligan con `bindValue(..., PDO::PARAM_INT)`.',
+                ]],
+            ],
+        ],
+        [
+            'id'      => 'apuntes-xss',
+            'nombre'  => 'XSS',
+            'capa'    => 'apuntes',
+            'estado'  => 'apunte',
+            'archivo' => 'docs/requisitos.md · apartado 7.2',
+            'caja'    => [20, 17, 24, 19],
+            'resumen' => 'Qué pasa si imprimes sin escapar lo que escribió otra persona, y cómo se evita. Afecta a **todas las vistas** (huecos 46 a 95).',
+            'huecos'  => [],
+            'contenido' => [
+                ['p' => '**XSS (Cross-Site Scripting)** ocurre cuando la aplicación imprime sin escapar un texto que escribió alguien. Si en la descripción de un elemento se guarda `<script>…</script>`, el navegador de quien abra esa página **lo ejecuta** como si fuera código de la aplicación. Ese código puede, por ejemplo, leer datos de la página o enviar peticiones en nombre del usuario.'],
+                ['lista' => [
+                    'Se evita **al mostrar**, no al guardar: todo dato que venga de una persona se imprime con `escapar()`.',
+                    'Hay que escapar también **dentro de los atributos** HTML (`value="…"`, `href="…"`), no solo en el texto. Con una comilla sin escapar se puede cerrar el atributo y añadir otros.',
+                    'Un XSS puede leer el token CSRF de la página, así que **escapar es lo primero**: sin ello las demás defensas no sirven.',
+                ]],
+                ['titulo' => 'Cómo comprobarlo'],
+                ['p' => 'Da de alta un elemento con `<b>negrita</b>` o `<script>alert(1)</script>` en la descripción y abre su ficha, su fila del listado y el formulario de edición. Debe verse el texto tal cual, sin negrita y sin ventana emergente.'],
+                ['titulo' => 'XSS frente a CSRF'],
+                ['p' => 'XSS ocurre *dentro* de nuestra web: el atacante consigue que se ejecute su código en nuestras páginas. CSRF ocurre *desde fuera*. Se defienden con medidas distintas (`escapar()` frente al XSS, token CSRF frente al CSRF), y como un XSS puede leer el token, no se sustituyen entre sí.'],
+            ],
+        ],
+        [
+            'id'      => 'apuntes-csrf',
+            'nombre'  => 'CSRF',
+            'capa'    => 'apuntes',
+            'estado'  => 'apunte',
+            'archivo' => 'docs/requisitos.md · apartado 7.2',
+            'caja'    => [24, 17, 28, 19],
+            'resumen' => 'Qué es una petición falsificada desde otra web y por qué hace falta un token. Afecta a `Auth` (huecos 2 a 7) y a todos los formularios POST.',
+            'huecos'  => [],
+            'contenido' => [
+                ['p' => '**CSRF (Cross-Site Request Forgery)** ocurre cuando **otra web** consigue que el navegador del usuario envíe una petición a nuestra aplicación. El navegador adjunta automáticamente la cookie de la sesión abierta, y la aplicación cree que la petición la hizo el usuario.'],
+                ['p' => 'Ejemplo: una página externa con un formulario que se envía solo a `index.php?controlador=admin&accion=guardar` y crea un usuario administrador.'],
+                ['lista' => [
+                    'Comprobar el rol en el servidor **no lo impide**: la petición llega con la sesión de un administrador real.',
+                    'La defensa es un **token CSRF**: un valor aleatorio, distinto para cada sesión, que el servidor guarda en la sesión y escribe en un campo oculto de cada formulario POST. Al recibir el formulario comprueba que el token enviado coincide con el de la sesión; si no, rechaza la petición.',
+                    'El token **no es secreto para el usuario** (está en el HTML que ve). Es secreto **para la web del atacante**: la política del mismo origen del navegador le impide leer nuestras páginas, así que no puede saber cuál es el token de la víctima. Si se inventara uno, o usara el de su propia sesión, no coincidiría con el de la sesión de la víctima.',
+                    'Se exige en **todas las acciones que modifican datos** (formularios POST), no en las que solo consultan.',
+                ]],
+                ['titulo' => 'Pistas para el código'],
+                ['lista' => [
+                    'Para que el valor sea imprevisible, genéralo con `random_bytes()` y pásalo a texto con `bin2hex()`. Nada de `rand()` ni de la hora.',
+                    'Para comparar, usa `hash_equals()`: compara en tiempo constante y no revela cuánto coincide.',
+                    'Los controladores comprueban el token en cada acción POST (huecos 33, 39 a 41 y 43 a 45) y las vistas lo escriben en un campo oculto llamado `csrf_token`.',
+                ]],
+            ],
+        ],
+        [
+            'id'      => 'apuntes-https',
+            'nombre'  => 'HTTPS y sesiones',
+            'capa'    => 'apuntes',
+            'estado'  => 'apunte',
+            'archivo' => 'docs/requisitos.md · RNF-03',
+            'caja'    => [16, 19, 20, 21],
+            'resumen' => 'Lo que protege (y lo que no) cada medida de seguridad. Relacionado con `Auth` y `AuthController`.',
+            'huecos'  => [],
+            'contenido' => [
+                ['p' => '**HTTPS.** Ni `escapar()` ni el token CSRF protegen la comunicación entre el navegador y el servidor. Con HTTP, quien intercepte la red puede leer la cookie de sesión y las contraseñas. En producción la aplicación se sirve por **HTTPS**, que cifra el tráfico.'],
+                ['titulo' => 'Sesión'],
+                ['lista' => [
+                    'Al iniciar sesión se llama a `session_regenerate_id(true)`: así un identificador de sesión robado *antes* de entrar deja de valer (fijación de sesión).',
+                    'El control de acceso por rol se hace **en el servidor**, en cada acción. Ocultar un botón en la vista no impide que alguien escriba la dirección a mano.',
+                    'Las notas de acceso son datos sensibles: solo las ven edición y administración.',
+                ]],
+                ['titulo' => 'Contraseñas'],
+                ['p' => 'En esta práctica se guardan **en texto plano solo de forma temporal y con datos de prueba**. No es aceptable en producción: allí se guardan con `password_hash()` y se comprueban con `password_verify()`.'],
+                ['titulo' => 'Redirecciones'],
+                ['p' => 'Si el formulario de acceso conserva a dónde quería ir la persona (`destino`), solo se acepta una ruta **interna** de la aplicación. Si no, alguien podría enviar a la víctima a otra web tras iniciar sesión.'],
+            ],
+        ],
+        [
+            'id'      => 'apuntes-autoload',
+            'nombre'  => 'Autoload',
+            'capa'    => 'apuntes',
+            'estado'  => 'apunte',
+            'archivo' => 'docs/requisitos.md · apartado 7.3',
+            'caja'    => [20, 19, 24, 21],
+            'resumen' => 'Por qué no hay `require` entre clases y qué reglas de nombres hay que respetar. Lo hace `app/core/autoload.php`, que ya está hecho.',
+            'huecos'  => [],
+            'contenido' => [
+                ['p' => 'Cada clase está en su propio archivo y ningún archivo hace `require` de los demás: PHP los carga solo, **la primera vez que se nombra la clase**. Esa carga la hace `app/core/autoload.php`, que ya está hecho; solo hay que respetar sus reglas.'],
+                ['lista' => [
+                    '**El nombre de la clase es el nombre del archivo**: `ElementoModel` está en `ElementoModel.php`. Si no coinciden (una mayúscula, un sufijo olvidado), PHP no la encuentra.',
+                    '**La carpeta decide dónde se busca**: el cargador mira en `app/core/`, `app/controllers/` y `app/models/`, en ese orden. Una clase nueva tiene que estar en una de las tres.',
+                    '**Cómo funciona**: `spl_autoload_register()` guarda una función. Cuando el código hace `new ElementoModel(...)` y la clase aún no existe, PHP llama a esa función con el nombre de la clase, y ella hace el `require` del archivo que corresponde.',
+                    '**Solo se carga lo que se usa**: una petición que no toca `UsuarioModel` nunca lee `UsuarioModel.php`.',
+                    '**Las vistas no son clases**: se cargan con `render()`, no con el cargador.',
+                ]],
+                ['titulo' => 'Error típico'],
+                ['p' => '`Class "XxxModel" not found` casi siempre es un nombre de archivo mal escrito o un archivo en otra carpeta. No hay que añadir ningún `require`.'],
+            ],
+        ],
+        [
+            'id'      => 'apuntes-autoincrement',
+            'nombre'  => 'AUTO_INCREMENT',
+            'capa'    => 'apuntes',
+            'estado'  => 'apunte',
+            'archivo' => 'docs/requisitos.md · apartado 7.4',
+            'caja'    => [24, 19, 28, 21],
+            'resumen' => 'Cómo saber qué id pondrá MySQL a la siguiente fila y, sobre todo, cómo obtener el id de la que acabas de insertar. Te hace falta en las altas, por ejemplo en el hueco **23**.',
+            'huecos'  => [],
+            'contenido' => [
+                ['p' => 'Las claves primarias (`id_elemento`, `id_usuario`…) son `AUTO_INCREMENT`: el número lo pone la base de datos al insertar. Se puede consultar cuál tocaría ahora, de dos formas:'],
+                ['codigo' => "SELECT AUTO_INCREMENT\n  FROM information_schema.TABLES\n WHERE TABLE_SCHEMA = 'practica_inventario'\n   AND TABLE_NAME   = 'elementos';\n\nSHOW TABLE STATUS FROM practica_inventario LIKE 'elementos';"],
+                ['p' => 'En la segunda, el dato está en la columna `Auto_increment`.'],
+                ['titulo' => 'Cuidado'],
+                ['lista' => [
+                    '**Es orientativo, no una reserva**: entre que lo lees y haces el `INSERT`, otra petición puede quedarse con ese número.',
+                    '**Puede haber huecos**: un `INSERT` fallido o un `ROLLBACK` gastan números, y los de las filas borradas no se reutilizan solos. Por eso `MAX(id_elemento) + 1` no tiene por qué ser el siguiente.',
+                    '**En MySQL 8** el valor puede salir desfasado porque se guarda en caché. Antes de consultarlo: `SET SESSION information_schema_stats_expiry = 0;` (en MariaDB, la de XAMPP, no hace falta).',
+                ]],
+                ['titulo' => 'El id de la fila recién insertada'],
+                ['p' => 'No lo calcules antes: haz el `INSERT` y pregunta después. En PDO es `lastInsertId()`; en SQL, `LAST_INSERT_ID()`. Devuelve el de **tu conexión**, aunque otras personas estén insertando a la vez. Pídelo justo después de su `INSERT`: si insertas en otra tabla, pasa a ser el de esa.'],
+            ],
+        ],
+        [
+            'id'      => 'apuntes-readonly',
+            'nombre'  => 'readonly (PHP)',
+            'capa'    => 'apuntes',
+            'estado'  => 'apunte',
+            'archivo' => 'docs/requisitos.md · apartado 7.5',
+            'caja'    => [16, 21, 28, 23],
+            'resumen' => 'Qué hace el modificador `readonly` de PHP en una propiedad o en una clase, y por qué la práctica lo usa en las dependencias.',
+            'huecos'  => [],
+            'contenido' => [
+                ['p' => '`readonly` es un modificador de **propiedades**: se les da valor **una sola vez** y después no se pueden cambiar ni borrar. Intentarlo lanza un `Error`. Existe desde PHP 8.1.'],
+                ['codigo' => "final class Prestamo\n{\n    private readonly DateTimeImmutable \$fechaPrestamo;\n\n    // Parámetro promocionado: declara la propiedad y la asigna a la vez.\n    public function __construct(private readonly string \$persona)\n    {\n        \$this->fechaPrestamo = new DateTimeImmutable('today');   // primera y única asignación\n    }\n\n    public function cambiarPersona(string \$otraPersona): void\n    {\n        \$this->persona = \$otraPersona;   // Error: Cannot modify readonly property Prestamo::\$persona\n    }\n}"],
+                ['titulo' => 'Reglas'],
+                ['lista' => [
+                    '**Necesita tipo**: `private readonly $persona;` sin tipo es un error. Si no quieres concretar, se usa `mixed`.',
+                    '**No admite valor por defecto** en la declaración. Se asigna en el constructor, o se promociona como parámetro (que sí puede tener valor por defecto).',
+                    '**Se asigna desde dentro de la clase**, nunca desde fuera. Desde PHP 8.4 también puede inicializarla una clase hija; antes, solo la clase que la declara.',
+                    '**Protege la referencia, no el objeto**: si la propiedad guarda un objeto, no puedes poner otro en su lugar, pero sí cambiar lo que ese objeto tiene dentro.',
+                    '**No puede ser `static`**.',
+                    '**Clase `readonly`** (desde PHP 8.2): `final readonly class Prestamo` hace `readonly` todas sus propiedades; todas deben llevar tipo y no puede haber estáticas.',
+                    '**No es una constante**: una constante (`const`) vale lo mismo para todos los objetos y se escribe en el código; una propiedad `readonly` puede tener un valor distinto en cada objeto.',
+                ]],
+                ['titulo' => 'En esta práctica'],
+                ['p' => 'Las dependencias se reciben en el constructor y no deben cambiar: `public function __construct(private readonly Database $baseDatos)`. Lo verás en `Router`, `Auth`, `Modelo` y los controladores. `private` o `protected` dicen **quién** puede usar la propiedad; `readonly`, que **no se vuelve a asignar**.'],
+            ],
+        ],
+    ],
+];

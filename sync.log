@@ -738,3 +738,21 @@ To https://github.com/Carra23/php.git
 Already up to date.
 Already up to date.
 Already up to date.
+[main c988cad] Sync automatico 03/12/2026 13:14:35,15
+ 15 files changed, 249 insertions(+), 3 deletions(-)
+ create mode 100644 UT5/Cine/UT5. Ejercicios.docx
+ create mode 100644 UT5/Cine/UT5. Ejercicios.pdf
+ create mode 100644 UT5/Cine/config/Conexion.php
+ create mode 100644 UT5/Cine/config/config.php
+ create mode 100644 UT5/Cine/controllers/CineController.php
+ create mode 100644 UT5/Cine/controllers/PeliculaController.php
+ create mode 100644 UT5/Cine/index.php
+ create mode 100644 UT5/Cine/models/CineModel.php
+ create mode 100644 UT5/Cine/models/PeliculaModel.php
+ create mode 100644 UT5/Cine/peliculas.sql
+ create mode 100644 UT5/Cine/views/CatalogoView.php
+ create mode 100644 UT5/Cine/views/CineView.php
+ create mode 100644 UT5/Cine/views/PeliculaView.php
+To https://github.com/Carra23/php.git
+   5817fda..c988cad  main -> main
+Already up to date.
