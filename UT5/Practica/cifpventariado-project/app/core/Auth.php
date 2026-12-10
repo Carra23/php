@@ -24,6 +24,10 @@ final class Auth
      */
     public function usuarioActual(): ?array
     {
+        if(isset($_SESSION['idusuario']) && is_int($_SESSION['idusuario'])){
+            $usuario = $this->modeloUsuario->buscarUsuarioPorId($_SESSION['idusuario']);
+            return $usuario;
+        }
         return null;
     }
 
@@ -34,6 +38,11 @@ final class Auth
      */
     public function requerirSesion(): void
     {
+        if ($this->usuarioActual() === null) {
+            $destino = $_SERVER['QUERY_STRING'];
+            header("Location: index.php?controlador=elementos&accion=listar&destino=$destino");
+            exit;
+        }
     }
 
     /**
