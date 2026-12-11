@@ -7,21 +7,39 @@ final class UsuarioModel extends Modelo
     /** Busca por correo, o null si no existe. La fila incluye `password`. */
     public function buscarUsuarioPorEmail(string $email): ?array
     {
-        // TODO 8: SELECT por email con parámetro preparado; fetch() o null.
+        $sql = "SELECT * FROM usuarios WHERE email = :email";
+        $sql = parent::conexion()->prepare($sql);
+        $sql->execute([":email" => $email]);
+        $result = $sql->fetch(PDO::FETCH_ASSOC);
+        $sql->closeCursor();
+        if($result != false){
+            return $result;
+        }
         return null;
     }
 
     public function buscarUsuarioPorId(int $idUsuario): ?array
     {
-        // TODO 9: SELECT por id con parámetro preparado; fetch() o null.
+        $sql = "SELECT * FROM usuarios WHERE id_usuario = :id";
+        $sql = parent::conexion()->prepare($sql);
+        $sql->execute([":id" => $idUsuario]);
+        $result = $sql->fetch(PDO::FETCH_ASSOC);
+        $sql->closeCursor();
+        if($result != false){
+            return $result;
+        }
         return null;
     }
 
     /** Todos los usuarios para administración (sin el campo `password`). */
     public function listarUsuarios(): array
     {
-        // TODO 10: SELECT de los usuarios SIN la columna `password`.
-        return [];
+        $sql = "SELECT `id_usuario`, `nombre_usuario`, `email`, `rol`, `activo`, `creado_en_usuario` FROM usuarios";
+        $sql = parent::conexion()->prepare($sql);
+        $sql->execute();
+        $result = $sql->fetchAll(PDO::FETCH_ASSOC);
+        $sql->closeCursor();
+        return $result;
     }
 
     /**

@@ -15,13 +15,6 @@ final class Auth
     {
     }
 
-    /**
-     * Usuario con sesión iniciada, o null.
-     * TODO 2: leer el id guardado en $_SESSION y cargarlo con $this->modeloUsuario->buscarUsuarioPorId();
-     *           devolver null si no hay sesión o si el usuario está desactivado.
-     *
-     * @return array|null fila de `usuarios`
-     */
     public function usuarioActual(): ?array
     {
         if(isset($_SESSION['idusuario']) && is_int($_SESSION['idusuario'])){
@@ -31,11 +24,6 @@ final class Auth
         return null;
     }
 
-    /**
-     * Exige sesión iniciada.
-     * TODO 3: si no hay usuario, redirigir al acceso (con ?destino= para volver a la página pedida,
-     *           aceptando solo destinos internos).
-     */
     public function requerirSesion(): void
     {
         if ($this->usuarioActual() === null) {
@@ -45,13 +33,14 @@ final class Auth
         }
     }
 
-    /**
-     * Exige un rol mínimo ('consulta' < 'edicion' < 'administracion').
-     * TODO 4: llamar a $this->requerirSesion() y, si el rol del usuario no alcanza el mínimo, responder 403.
-     *           IMPORTANTE: esta comprobación se hace SIEMPRE en el servidor, aunque la vista ya oculte botones.
-     */
     public function requerirRol(string $rolMinimo): void
     {
+        if($this->requerirSesion()){
+            if(!($this->tienePermiso($rolMinimo))){
+                http_response_code(403);
+                exit;
+            }
+        }
     }
 
     /**
@@ -60,7 +49,13 @@ final class Auth
      */
     public function tienePermiso(string $rolMinimo): bool
     {
-        return true;
+        $rol = self::NIVELES_ROL[$rolMinimo];
+        if(($this->usuarioActual() != null) && in_array($rolMinimo, self::NIVELES_ROL, true)){
+            if(($this->usuarioActual()['rol'] >= $rol)){
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
