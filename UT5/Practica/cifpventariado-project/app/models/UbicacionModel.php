@@ -26,13 +26,67 @@ final class UbicacionModel extends Modelo
      */
     public function guardarUbicacion(string $descripcion, ?int $idUbicacion = null): int
     {
-        // TODO 17: validar descripción (obligatoria y única); INSERT o UPDATE según $idUbicacion; devolver el id.
-        return 0;
+        $nombre = trim($descripcion);
+
+        if ($descripcion === '') {
+            throw new DomainException('La descricion es obligatoria');
+        }
+
+        $conexion = parent::conexion();
+
+        if ($idUbicacion !== null) {
+            $sql = 'SELECT COUNT(*) FROM ubicaciones WHERE descripcion_ubicacion = :nombre AND id_ubicacion <> :id';
+            $stmt = $conexion->prepare($sql);
+            $stmt->execute([':nombre' => $descripcion, ':id' => $idUbicacion]);
+
+            if ((int) $stmt->fetchColumn() > 0) {
+                throw new DomainException('La ubicacion ya existe');
+            }
+
+            $sql = 'UPDATE ubicaciones SET descripcion_ubicacion = :nombre WHERE id_ubicacion = :id';
+            $stmt = $conexion->prepare($sql);
+            $stmt->execute([':nombre' => $descripcion, ':id' => $idUbicacion]);
+            $stmt->closeCursor();
+
+            return $idUbicacion;
+        }
+
+        $sql = 'SELECT COUNT(*) FROM ubicaciones WHERE descripcion_ubicacion = :nombre';
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':nombre' => $descripcion]);
+
+        if ((int) $stmt->fetchColumn() > 0) {
+            throw new DomainException('La ubicacion ya existe');
+        }
+
+        $sql = 'INSERT INTO ubicaciones(descripcion_ubicacion) VALUES (:nombre)';
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':nombre' => $descripcion]);
+        $stmt->closeCursor();
+
+        $insertId = $conexion->lastInsertId();
+        if ($insertId === false) {
+            throw new RuntimeException('No se pudo obtener el id de la ubicacion');
+        }
+
+        return (int) $insertId;
     }
 
     /** REGLA: solo se borra si no se usa en ningún elemento ni en el histórico. */
     public function borrarUbicacion(int $idUbicacion): void
     {
-        // TODO 18: comprobar que no se usa en elementos ni en el histórico y, si no, DELETE.
+        $conexion = parent::conexion();
+        $sql = 'SELECT COUNT(*) FROM elementos WHERE id_ubicacion = :id';
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':id' => $idUbicacion]);
+
+        if ((int) $stmt->fetchColumn() > 0) {
+            throw new DomainException('La ubicacion está siendo utilizada por elementos');
+        }
+
+        $sql = 'DELETE FROM ubicaciones WHERE id_ubicacion = :id';
+        $stmt = $conexion->prepare($sql);
+        $stmt->execute([':id' => $idUbicacion]);
+        $stmt->closeCursor();
     }
 }
