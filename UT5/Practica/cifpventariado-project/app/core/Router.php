@@ -30,5 +30,24 @@ final class Router
         //   4. Si la acción no es un método público de ese controlador → 404. No llamar a métodos que
         //      no sean acciones (por ejemplo, los del constructor o los heredados).
         //   5. Ejecutar la acción: $controlador->$accion();
+
+        $controlador = $parametros['controlador'] ?? 'inicio'; 
+        $action = $parametros['accion'] ?? 'index';
+        
+
+        if(!in_array($controlador, self::RUTAS)){
+            $inicontrol = new InicioController($this->baseDatos);
+            $inicontrol->noEncontrado();
+        }else{
+            $nombreClase = self::RUTAS[$controlador];
+            $controllerFile = __DIR__ . '/controllers/' . ucfirst($nombreClase) . 'Controller.php';
+            require_once $controllerFile;
+            $controller = new $controlador($this->baseDatos);
+            if(!method_exists($controller, $action)){
+                $controller->noEncontrado();
+            }else{
+                $controller->$action();
+            }
+        }
     }
 }
